@@ -26,14 +26,17 @@ help_you () {
    "-h    this menu"
 EOF
 }
-str2array () { #  $1:V:xx string 
-   re_ary=()
 
-   ival="$1" ;
-   for (( i=0; i<${#ival}; i++ )); do
-    ch="${ival:i:1}"
-    re_ary+=("$ch") 
-   done
+str2array () { # 　return string gap w/ spc
+   arg_list=''; var=$1
+   i='0'
+      while [ -n "$var" ];
+      do
+         var_rest=${var#?};  
+         ch=${var%$var_rest};
+         arg_list="$arg_list $ch"
+         var=$var_rest
+      done
 }
 
 parse_inp () 
