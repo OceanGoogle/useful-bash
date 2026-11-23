@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
+# for lower version of bash , no local -n
 
+#### for return value ####
+re_ary=()
+re_r1=
+re_r2=
 
+#########
 hidden_shw=no
 find_type=file
 proc_type=
@@ -14,22 +20,22 @@ target_dir=
 filt_patt=
 
 str2array () { #  $1:V:xx string  $2: R:return array 
-   local -n r_v="$2"
-   
+   re_ary=()
+
    ival="$1" ;
    for (( i=0; i<${#ival}; i++ )); do
     ch="${ival:i:1}"
-    r_v+=("$ch") 
+    re_ary+=("$ch") 
    done
 }
 
-parse_inp () { # V:$1: arguments value (string)   
+parse_inp () 
+{ # V:$1: arguments value (string)  
     
-    local args=()
-    str2array "$1" args 
+    str2array "$1"
 
-    for (( i=0; i<${#args[@]}; i++ )); do
-         case  "${args[i]}" in
+    for (( i=0; i<${#re_ary[@]}; i++ )); do
+         case  "${re_ary[i]}" in
          h* | 'Help') 
             proc_type="help"
          ;;
@@ -90,23 +96,29 @@ show_help () {
 EOF
 }
 
-filelist () # R:$1
+# input file whole path, return upper path name
+file_dir () {
+  re_r1='' 
+  [[ "$1" != */* ]] && { re_r1='.'; return; }
+  re_r1="${1%/*}" # file path
+}
+
+filelist () # return file list
 {
-local -n file_l=$1
 local tmp
 
-    tmp=$(shopt -p nullglob dotglob nocasematch) # no .. & . & no case match
+    tmp=$(shopt -p nullglob dotglob nocasematch) # no .. & . & casematch
 
     shopt -s nullglob dotglob nocasematch
-    file_l=(*)
+    re_ary=(*)
     
     [ -n "$filt_patt" ] && {  
-      for i in "${!file_l[@]}"; 
+      for i in "${!re_ary[@]}"; 
       do 
-         [[ ${file_l[$i]} == $filt_patt ]]  &&   continue 
-         [[ ${file_l[$i]} == "."$filt_patt ]] &&  continue   
+         [[ ${re_ary[$i]} == $filt_patt ]]  &&   continue 
+         [[ ${re_ary[$i]} == "."$filt_patt ]] &&  continue   
             
-         unset "file_l[$i]";
+         unset "re_ary[$i]";
       done   
     }
     eval "$tmp"
@@ -126,9 +138,6 @@ shw_name () # $1:V file or dir name
 #################################### main #####################################
 args=()
 args=("$@")
-
-
-[ "${#args[@]}" -lt 2 ] && { show_help; exit 1;}
 
 if [ ${#args[@]} -ne 0  ];  then # parse arguments
   for i in "${args[@]}" ; do
@@ -176,9 +185,8 @@ if [ "$chg_dir" = "yes" ] ; then
 fi
 
 #
-f_name=();
-filelist  f_name # 
-
+filelist   # get file list in return array
+f_name=("${re_ary[@]}");
 
 if [ "$symb_link" = only ] ; then  #-------- symblic links only
    for name in "${f_name[@]}";  do

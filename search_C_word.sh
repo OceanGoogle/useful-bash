@@ -2,18 +2,104 @@
 # ln -s search_C_word.sh ~/bin/srch
 # chmod +x seach_C_word.sh
 
+
+#### for return value ####
+re_ary=()
+re_r1=
+re_r2=
+
+proc_type='var'
+chg_dir=
+debug_on='no'
+target_dir=$(pwd)
+filt_patt=
+tar_word=
+#>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 help_you () {
-  echo "usage :" 
-  echo "srch <word> <dir>"
-  echo "if no dir--> search from current dir"
+  cat <<"EOF"
+  "usage :" 
+   "srch -option <dir>  <target word>"
+   "-c    change dir"
+   "-f    functiion"
+   "-v    variable"
+   "-t    struct" 
+   "-h    this menu"
+EOF
+}
+str2array () { #  $1:V:xx string 
+   re_ary=()
+
+   ival="$1" ;
+   for (( i=0; i<${#ival}; i++ )); do
+    ch="${ival:i:1}"
+    re_ary+=("$ch") 
+   done
 }
 
-dir=
-patt=
+parse_inp () 
+{ # V:$1: arguments value (string)  
+    
+    str2array "$1"
+    
+    for i in "${re_ary[@]}"; do      
+         case  "$i" in
+         h* | 'Help') 
+            proc_type="help"
+         ;;
+         c* | C*)
+            chg_dir="yes"
+         ;;
+         f* | F*)
+            proc_type="func"
+         ;;
+         v* | V*)
+            proc_type="var"
+         ;;
+         t* | T*)
+            proc_type="struct"
+         ;;
+         s* | debug*)
+           debug_on='yes'
+         ;;
+         esac
+    done
+}
+#>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+#>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+# main begins
 
-[ -n "$#"  ] && { help_you;}
+[ "$#" -lt 1  ] && { help_you;}
 
-patt="$1"
-[ "$#" -gt 2 ] && dir="$dir" || dir='.'
+dir= ; patt= ; word= ;
+args=("$@")
 
-grep -RInE '^[[:space:]]*(export[[:space:]]+)?"${patt}"[[:space:]]*[:?+]?=' "$dir"
+for i in "${args[@]}" ; do
+    case "$i" in
+        -*) 
+          i="${i#-}"   # remove '-'  
+          [ -n "$i" ] && parse_inp "$i"
+        ;;
+        
+        *) 
+          # directory assignment || target word
+          if [ -d "$i" ] ;  then
+            [ "$chg_dir" = "yes" ] && { chg_dir='done'; target_dir="$i"; }  
+          else 
+            tar_word="$i"
+          fi   
+        ;;
+    esac 
+done
+
+[ -z "$tar_word" ] && {echo 'missing target word'; exit 0;}
+{ [ "$chg_dir" = "done" ] && [ -n "$target_dir" ]; } &&  cd "$target_dir";
+
+
+case "$proc_type" in 
+   func*) pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
+   var*)  pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
+   struct*) pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
+esac
+
+
+grep -RInE "$pattern" "$dir" 2>/dev/null
