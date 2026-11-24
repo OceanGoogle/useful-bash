@@ -27,43 +27,35 @@ help_you () {
 EOF
 }
 
-str2array () { # 　return string gap w/ spc
-   arg_list=''; var=$1
-   i='0'
-      while [ -n "$var" ];
-      do
-         var_rest=${var#?};  
-         ch=${var%$var_rest};
-         arg_list="$arg_list $ch"
-         var=$var_rest
-      done
+str2array () {
+   arg_list='' #; var=$1
+   
+   # cut ver
+   # i=1
+   # while [ "$i" -le "${#var}" ];
+   # do
+   #    ch=$(echo "$var" | cut -c"$i")
+   #    arg_list="$arg_list $ch"
+   #    i=$((i+1))
+   # done
+
+   # sed ver
+   arg_list=$(echo "$1" | sed 's/./& /g')
 }
 
 parse_inp () 
 { # V:$1: arguments value (string)  
     
-    str2array "$1"
+    str2array "$1"arg_list
     
-    for i in "${re_ary[@]}"; do      
-         case  "$i" in
-         h* | 'Help') 
-            proc_type="help"
-         ;;
-         c* | C*)
-            chg_dir="yes"
-         ;;
-         f* | F*)
-            proc_type="func"
-         ;;
-         v* | V*)
-            proc_type="var"
-         ;;
-         t* | T*)
-            proc_type="struct"
-         ;;
-         s* | debug*)
-           debug_on='yes'
-         ;;
+    for i in "$arg_list"; do      
+         case  "$i" in 
+            h* | 'Help') proc_type="help" ;; 
+            c* | C*) chg_dir="yes" ;; 
+            f* | F*) proc_type="func" ;; 
+            v* | V*) proc_type="var" ;;
+            t* | T*) proc_type="struct" ;;
+            s* | debug*) debug_on='yes' ;;
          esac
     done
 }
@@ -71,12 +63,12 @@ parse_inp ()
 #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 # main begins
 
-[ "$#" -lt 1  ] && { help_you;}
+[ "$#" -lt 1  ] &&  help_you;
 
 dir= ; patt= ; word= ;
-args=("$@")
+arg_list=("$@")
 
-for i in "${args[@]}" ; do
+for i in "${arg_list[@]}" ; do
     case "$i" in
         -*) 
           i="${i#-}"   # remove '-'  
@@ -95,7 +87,7 @@ for i in "${args[@]}" ; do
 done
 
 [ -z "$tar_word" ] && {echo 'missing target word'; exit 0;}
-{ [ "$chg_dir" = "done" ] && [ -n "$target_dir" ]; } &&  cd "$target_dir";
+{ [ "$chg_dir" = "done" ] && [ -n "$target_dir" ]; } &&  cd "$target_dir";arg_list
 
 
 case "$proc_type" in 
