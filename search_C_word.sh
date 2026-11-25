@@ -78,7 +78,7 @@ for i in "${arg_list[@]}" ; do
         *) 
           # directory assignment || target word
           if [ -d "$i" ] ;  then
-            [ "$chg_dir" = "yes" ] && { chg_dir='done'; target_dir="$i"; }  
+            [ "$chg_dir" = "yes" ] && { target_dir="$target_dir $i"; }  
           else 
             tar_word="$i"
           fi   
@@ -87,14 +87,14 @@ for i in "${arg_list[@]}" ; do
 done
 
 [ -z "$tar_word" ] && {echo 'missing target word'; exit 0;}
-{ [ "$chg_dir" = "done" ] && [ -n "$target_dir" ]; } &&  cd "$target_dir";arg_list
+# { [ "$chg_dir" = "done" ] && [ -n "$target_dir" ]; } &&  cd "$target_dir";
 
 
 case "$proc_type" in 
-   func*) pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
-   var*)  pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
+   func*)   pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
+   var*)    pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
    struct*) pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  ;;
 esac
 
-
-grep -RInE "$pattern" "$dir" 2>/dev/null
+printf "in dir: "; printf "%s "  "$target_dir"; 
+grep -RInE "$pattern" "$target_dir" 2>/dev/null
