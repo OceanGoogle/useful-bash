@@ -77,7 +77,7 @@ for i in "${arg_list[@]}" ; do
         *) 
           # directory assignment || target word
           if [ -d "$i" ] ;  then
-            [ "$chg_dir" = "yes" ] && { target_dir="$target_dir $i"; }  
+            [ "$chg_dir" = "yes" ] && { target_dir="$i $target_dir"; }  
           else 
             tar_word="$i"
           fi   
@@ -88,12 +88,11 @@ done
 # main proc starts
 [ -z "$tar_word" ] && { echo 'missing target word'; exit 0;}
 
+target_dir=$(echo $target_dir | sed 's/^ *//; s/ *$//') # remove spc
+
 case "$proc_type" in 
    var*)   # makefile    
             pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
-
-            printf "in dir:%s ,\npattern: %s\n"  "$target_dir" "$pattern"; 
-
             grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
    func*)   # .c .h
@@ -108,6 +107,5 @@ case "$proc_type" in
    ;;
 esac
 
-# printf "in dir: "; printf " %s ,"  "$target_dir" "$pattern"; 
 
 # done
