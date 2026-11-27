@@ -93,7 +93,6 @@ target_dir=$(echo $target_dir | sed 's/^ *//; s/ *$//') # remove spc
 case "$proc_type" in 
    var*)   # makefile    
             pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
-            grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
    func*)   # .c .h
             pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
@@ -107,5 +106,6 @@ case "$proc_type" in
    ;;
 esac
 
+grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
 
 # done
