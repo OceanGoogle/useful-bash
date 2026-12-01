@@ -11,6 +11,11 @@ target_dir=''
 pattern=
 tar_word=
 #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+readonly spc='[[:space:]]'
+readonly blk='[[:blank:]]'
+readonly alp='[a-zA-Z_]'
+readonly alnum='[a-zA-Z_0-9]'
+#>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 help_you () {
   cat <<"EOF"
   "usage :" 
@@ -92,20 +97,22 @@ target_dir=$(echo $target_dir | sed 's/^ *//; s/ *$//') # remove spc
 
 case "$proc_type" in 
    var*)   # makefile    
-            pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
+            pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
+            grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
    func*)   # .c .h
-            pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
+            pattern="^$spc*($alp$alnum*$spc+)*${tar_word}$spc*[(][^)]*[)]"  
+            grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
    var_c*) # .c .h 
-           pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
+           pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
            grep -RInE "$pattern" "$target_dir" 2>/dev/null
    ;;
    struct*) # .c .h 
-           pattern="^[[:space:]]*(export[[:space:]]+)?${tar_word}[[:space:]]*[:?+]?[=]?"  
+           pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
+           grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
 esac
 
-grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
 
 # done
