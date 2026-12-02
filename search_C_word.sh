@@ -30,7 +30,7 @@ EOF
 }
 
 str2array () {
-   arg_list='' #; var=$1
+   option_chars='' #; var=$1
    
    # cut ver
    # i=1
@@ -42,15 +42,17 @@ str2array () {
    # done
 
    # sed ver
-   arg_list=$(echo "$1" | sed 's/./& /g')
+   read -r -a option_chars <<< "$(echo "$1" | sed 's/./& /g')"
 }
 
 parse_inp () 
 { # V:$1: arguments value (string)  
     
-    str2array "$1"arg_list
+    local -a option_chars
+    local i
+    str2array "$1"
     
-    for i in "$arg_list"; do      
+    for i in "${option_chars[@]}"; do
          case  "$i" in 
             h* | 'Help') proc_type="help" ;; 
             c* | C*) chg_dir="yes" ;; 
@@ -96,7 +98,7 @@ done
 target_dir=$(echo $target_dir | sed 's/^ *//; s/ *$//') # remove spc
 
 case "$proc_type" in 
-   var*)   # makefile    
+   var)    # makefile
             pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
             grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
@@ -104,9 +106,10 @@ case "$proc_type" in
             pattern="^$spc*($alp$alnum*$spc+)*${tar_word}$spc*[(][^)]*[)]"  
             grep -RInE "$pattern" "$target_dir"  # 2>/dev/null
    ;;
-   var_c*) # .c .h 
-           pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
-           grep -RInE "$pattern" "$target_dir" 2>/dev/null
+   var_c)  # .c .h
+           [[ $tar_word =~ ^$alp$alnum*$ ]] || { echo 'invalid C variable name' >&2; exit 2; }
+           pattern="^$spc*($alp$alnum*$spc+)+(\*${spc}*($alp$alnum*$spc+)*)*${tar_word}$spc*(\[[^]]*\]$spc*)*([=;,]|$)"
+           grep -RInE --include='*.c' --include='*.h' -e "$pattern" -- "${target_dir:-.}"
    ;;
    struct*) # .c .h 
            pattern="^$spc*(export$spc+)?${tar_word}$spc*[:?+]?[=]?"  
