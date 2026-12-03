@@ -1,58 +1,47 @@
-
 #!/usr/bin/env bash
 
-
 code=${1:-3702}
-today=$(TZ=Asia/Taipei date +%Y%m%d)
-url="https://mis.twse.com.tw/stock/api/getStockInfo.jsp"
-url="$url?ex_ch=tse_${code}.tw&json=1&delay=0&_=$(date +%s)"
+if [[ ! $code =~ ^[0-9]{4,6}[A-Za-z]?$ ]]; then
+    echo "ERROR: Invalid stock code" >&2
+    exit 1
+fi
 
-# 1. Download JSON
-if ! json=$(curl -fsS --max-time 10 "$url"); then
+today=$(TZ=Asia/Taipei date +%Y%m%d)
+url="https://query1.finance.yahoo.com/v8/finance/chart/${code}.TW?range=1d&interval=5m"
+
+# Download the latest regular-session quote.
+if ! json=$(curl -fsS --max-time 10 -A 'Mozilla/5.0' "$url"); then
     echo "ERROR: curl failed" >&2
     exit 1
 fi
 
-# 2. Extract stock object
-if ! stock=$(printf '%s\n' "$json" | jq -ce '.msgArray[0]'); then
+if ! stock=$(jq -ce '.chart.result[0].meta | objects' <<< "$json"); then
     echo "ERROR: Invalid stock data" >&2
     exit 2
 fi
 
-# 3. Extract trading date
-if ! trade_date=$(printf '%s\n' "$stock" | jq -er '.d'); then
+if ! trade_time=$(jq -er '.regularMarketTime | numbers | select(. > 0 and . == floor)' <<< "$stock") ||
+   ! trade_date=$(TZ=Asia/Taipei date -d "@$trade_time" +%Y%m%d); then
     echo "ERROR: Invalid trading date" >&2
     exit 3
 fi
 
-# 4. Check trading date
 if [ "$trade_date" != "$today" ]; then
     echo "尚無今日行情"
     exit 0
 fi
 
-# 5. Extract current price
-z=$(printf '%s\n' "$stock" | jq -r '.z // "-"')
-pz=$(printf '%s\n' "$stock" | jq -r '.pz // "-"')
-
-pattern='^[0-9]+([.][0-9]+)?$'
-
-if printf '%s\n' "$z" | grep -qE "$pattern"; then
-    price=$z
-elif printf '%s\n' "$pz" | grep -qE "$pattern"; then
-    price=$pz
-else
+if ! price=$(jq -er '.regularMarketPrice | numbers | select(. > 0)' <<< "$stock"); then
     echo "ERROR: No valid current price" >&2
     exit 4
 fi
 
-# 6. Extract previous closing price
-if ! prev=$(printf '%s\n' "$stock" | jq -er '.y | tonumber'); then
+# With a 1-day intraday range, chartPreviousClose is also the previous close.
+if ! prev=$(jq -er '(.previousClose // .chartPreviousClose) | numbers | select(. > 0)' <<< "$stock"); then
     echo "ERROR: Invalid previous price" >&2
     exit 5
 fi
 
-# 7. Compare prices
 if ! result=$(LC_ALL=C awk -v p="$price" -v y="$prev" 'BEGIN {
     if (y <= 0)
         exit 1;
@@ -70,5 +59,4 @@ if ! result=$(LC_ALL=C awk -v p="$price" -v y="$prev" 'BEGIN {
     exit 6
 fi
 
-# 8. Show result
 printf '%s\n' "$result"
