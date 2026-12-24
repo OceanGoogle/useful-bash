@@ -1,0 +1,29 @@
+#----------------------------------------------------------------------------------------
+再幫我改：
+1. -option 沒有寫的話，就用-b
+2. 每種模式，都只列被定義時的場合
+
+
+
+
+#----------------------------------------------------------------------------------------
+搜尋目標文字的程式codes,要求如下：
+
+格式: <app_name.sh> -<option>  "target_text"  "taret_diretory"
+      taret_diretory 沒寫的話，就是目前所在目錄
+
+內容:以dash格式寫*.sh, 可以用grep,awk,sed,
+
+
+要點：
+1. option: -c  # c的source codes (*.c, *.h)
+2. option: -b  # shell的codes , default, 沒option時就用這個
+3. option: -m  # makefile, 做成list,註解點出在哪，我要再手動加*.kvme, .config檔進去判斷
+4. option: -h  # help 顯示
+
+輸出格式：
+<< 目錄＋檔名：
+行號： xxxxx
+行號： xxxxx
+
+<< 目錄＋檔名： 內容
